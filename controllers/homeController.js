@@ -71,7 +71,22 @@ exports.index = async (req, res) => {
     ).then((cols) => cols.filter((c) => c.posts.length)),
   ]);
 
+  // Khoá học video YouTube phát trên web — hiện ngay dưới cột "Kinh doanh & Chuyển đổi số".
+  let videoCourses = [];
+  try {
+    const { VideoCourse, VideoLesson } = require('../models');
+    videoCourses = await VideoCourse.findAll({
+      where: { isPublished: true },
+      order: [['sortOrder', 'ASC'], ['id', 'ASC']],
+      limit: 6,
+      include: [{ model: VideoLesson, as: 'lessons', attributes: ['id'], where: { isPublished: true }, required: false }],
+    });
+  } catch (e) {
+    console.error('[home] không đọc được khoá video:', e.message);
+  }
+
   res.render('home', {
+    videoCourses,
     title: 'Đào tạo AI cho người đi làm - Vietpro',
     description:
       'Đinh Thi Ai đào tạo AI thực chiến cho người đi làm, doanh nghiệp, giáo viên, công chức và lãnh đạo: Prompt Engineering, Generative AI, triển khai AI.',

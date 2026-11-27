@@ -78,6 +78,22 @@
             </a>
           <% }); %>
         </div>
+        <% if (isKinhDoanh && typeof videoCourses !== 'undefined' && videoCourses.length) { %>
+          <div class="mt-8 rounded-2xl bg-gradient-to-br from-orange-50 via-rose-50 to-purple-50 border border-orange-200 p-5">
+            <div class="flex flex-wrap items-end justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-lg font-extrabold text-ink">🎬 Khoá học video — xem ngay trên web</h3>
+                <p class="text-sm text-muted">10 bài đầu <strong class="text-emerald-700">miễn phí</strong>, muốn xem tiếp chỉ cần mời thầy ly cà phê <strong class="text-amber-700">59.000đ</strong> ☕</p>
+              </div>
+              <a href="/hoc-video" class="text-sm font-bold text-primary-700 hover:underline whitespace-nowrap">Xem tất cả khoá &rarr;</a>
+            </div>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              <% videoCourses.forEach(function(c) { %>
+                <%- include('hoc-video/card', { c }) %>
+              <% }); %>
+            </div>
+          </div>
+        <% } %>
       </div>
     <% }); %>
   </div>

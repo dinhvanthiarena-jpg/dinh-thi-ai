@@ -180,8 +180,12 @@ async function ghiNhanNapVi(tx, { bankRef = '', bankAmount = null, raw = '', boi
     // vào websiteBuildCredits (số lượt) thay vào đó — relatedId lúc tạo đơn
     // (taoDonMuaGoiTaoWeb) chính là số lượng đã mua.
     const laGoiTaoWeb = txKhoa.relatedType === 'WebsiteBuildPackage';
-    const balanceAfter = soDu(user) + (laGoiTaoWeb ? 0 : txKhoa.amount);
-    const capNhat = laGoiTaoWeb
+    // "Mời thầy ly cà phê" mở khoá video: tiền KHÔNG vào ví, chỉ mở khoá (làm sau transaction).
+    const laCaPhe = txKhoa.relatedType === 'VideoUnlock';
+    const balanceAfter = soDu(user) + (laGoiTaoWeb || laCaPhe ? 0 : txKhoa.amount);
+    const capNhat = laCaPhe
+      ? {}
+      : laGoiTaoWeb
       ? { websiteBuildCredits: (user.websiteBuildCredits || 0) + (txKhoa.relatedId || 0) }
       : { walletBalance: balanceAfter };
     await user.update(capNhat, { transaction: t });
@@ -207,8 +211,16 @@ async function ghiNhanNapVi(tx, { bankRef = '', bankAmount = null, raw = '', boi
           `Giao dịch ${txKhoa.code} — số dư mới ${balanceAfter.toLocaleString('vi-VN')}đ` +
           (boi === 'sepay' ? '' : ` — duyệt bởi ${boi || 'tay'}`)
     );
-    return { txKhoa, laGoiTaoWeb, laGoiKey: txKhoa.relatedType === 'FbaiKeyPlan' };
+    return { txKhoa, laGoiTaoWeb, laGoiKey: txKhoa.relatedType === 'FbaiKeyPlan', laCaPhe };
   });
+
+  if (ketQua.laCaPhe) {
+    try {
+      await moKhoaVideoSauKhiTraTien(ketQua.txKhoa);
+    } catch (e) {
+      console.error('[wallet] mở khoá video sau khi tiền về lỗi:', e.message);
+    }
+  }
 
   // Hoa hồng cho đại lý tính NGAY LÚC MUA GÓI (không phải lúc tiêu từng
   // lượt) — đây mới là lúc tiền thật đã về, nhất quán với cách thuPhiTaoWeb
@@ -528,7 +540,70 @@ async function taoDonMuaGoiKey(userId, months, currentKey, planId) {
   return { tx, goi };
 }
 
+/* ───────── "Mời thầy ly cà phê" — mở khoá khoá học video (/hoc-video) ───────── */
+async function moKhoaVideoSauKhiTraTien(tx) {
+  const { VideoUnlock } = require('../models');
+  await VideoUnlock.findOrCreate({
+    where: { UserId: tx.UserId, VideoCourseId: tx.relatedId },
+    defaults: { amount: tx.amount, WalletTransactionId: tx.id },
+  });
+}
+
+/** Tạo đơn QR mở khoá khoá video — dùng lại trang /vi/nap/:code và webhook SePay có sẵn (mã VI...). */
+async function taoDonMoKhoaVideo(userId, course) {
+  const soTien = Number(course.unlockPrice) || 59000;
+  let code = taoMaNap();
+  for (let i = 0; i < 5 && (await WalletTransaction.findOne({ where: { code } })); i += 1) code = taoMaNap();
+  const tx = await WalletTransaction.create({
+    code,
+    type: 'topup',
+    amount: soTien,
+    status: 'pending',
+    description: `Mời thầy ly cà phê — mở khoá khoá video: ${course.title}`.slice(0, 250),
+    relatedType: 'VideoUnlock',
+    relatedId: course.id,
+    UserId: userId,
+  });
+  const user = await User.findByPk(userId);
+  baoThay(
+    `Có người định mời thầy ly cà phê ${soTien.toLocaleString('vi-VN')}đ (khoá video: ${course.title})\n` +
+    `Người mời: ${user ? user.name + ' (' + (user.email || user.phone || '') + ')' : '#' + userId}\n` +
+    `Nội dung chuyển khoản: ${code}`
+  );
+  return tx;
+}
+
+/** Mở khoá bằng số dư ví (nếu người xem đã nạp ví). Khoá dòng user trong transaction, chống bấm đúp. */
+async function moKhoaVideoBangVi(user, course) {
+  const { VideoUnlock } = require('../models');
+  const gia = Number(course.unlockPrice) || 59000;
+  const ketQua = await sequelize.transaction(async (t) => {
+    const userKhoa = await User.findByPk(user.id, { transaction: t, lock: t.LOCK.UPDATE });
+    const daCo = await VideoUnlock.findOne({ where: { UserId: user.id, VideoCourseId: course.id }, transaction: t });
+    if (daCo) return { daMoRoi: true };
+    if (soDu(userKhoa) < gia) {
+      throw new Error(`Số dư ví không đủ. Cần ${gia.toLocaleString('vi-VN')}đ, hiện có ${soDu(userKhoa).toLocaleString('vi-VN')}đ.`);
+    }
+    const balanceAfter = soDu(userKhoa) - gia;
+    const tx = await WalletTransaction.create(
+      {
+        type: 'purchase', amount: -gia, status: 'paid', balanceAfter,
+        description: `Mời thầy ly cà phê — mở khoá khoá video: ${course.title}`.slice(0, 250),
+        relatedType: 'VideoUnlock', relatedId: course.id, paidAt: new Date(), UserId: user.id,
+      },
+      { transaction: t }
+    );
+    await userKhoa.update({ walletBalance: balanceAfter }, { transaction: t });
+    await VideoUnlock.create({ UserId: user.id, VideoCourseId: course.id, amount: gia, WalletTransactionId: tx.id }, { transaction: t });
+    return { daMoRoi: false };
+  });
+  if (!ketQua.daMoRoi) baoThay(`${user.name} vừa mời thầy ly cà phê ${gia.toLocaleString('vi-VN')}đ (trừ ví) — khoá video: ${course.title}`);
+  return ketQua;
+}
+
 module.exports = {
+  taoDonMoKhoaVideo,
+  moKhoaVideoBangVi,
   muaKeyFbai,
   taoDonMuaGoiKey,
   xemPhiTaoWeb,

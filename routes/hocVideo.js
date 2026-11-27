@@ -1,0 +1,101 @@
+// Khoá học video: video nằm trên YouTube nhưng phát ngay trên web, nhẹ vì chỉ nạp khung phát khi người xem bấm.
+//  - Bài 1..freeLessons: xem tự do (không cần đăng nhập).
+//  - Bài sau đó: phải đăng nhập + "mời thầy ly cà phê" (mặc định 59.000đ/khoá) — thu qua QR/ví có sẵn.
+//  - Mã video YouTube KHÔNG nằm trong HTML trang; chỉ trả về qua /api/phat sau khi kiểm quyền xem.
+const express = require('express');
+const rateLimit = require('express-rate-limit');
+const { VideoCourse, VideoLesson, VideoUnlock } = require('../models');
+const wallet = require('../services/walletService');
+const { requireAuth } = require('../middleware/auth');
+
+const router = express.Router();
+const phatLimiter = rateLimit({ windowMs: 60 * 1000, max: 60 });
+const moKhoaLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20 });
+
+const an = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
+async function daMoKhoa(user, course) {
+  if (!user) return false;
+  if (user.role === 'admin') return true;
+  const u = await VideoUnlock.findOne({ where: { UserId: user.id, VideoCourseId: course.id } });
+  return Boolean(u);
+}
+
+router.get('/', an(async (req, res) => {
+  const courses = await VideoCourse.findAll({
+    where: { isPublished: true },
+    order: [['sortOrder', 'ASC'], ['id', 'ASC']],
+    include: [{ model: VideoLesson, as: 'lessons', attributes: ['id'], where: { isPublished: true }, required: false }],
+  });
+  res.render('hoc-video/index', {
+    title: 'Khoá học video — Đinh Thi Ai',
+    description: 'Học qua video ngay trên web: 10 bài đầu xem miễn phí, muốn xem tiếp chỉ cần mời thầy ly cà phê 59.000đ.',
+    courses,
+  });
+}));
+
+// Khung phát: chỉ trả mã video khi đủ quyền. Không cache.
+router.get('/api/phat/:lessonId', phatLimiter, an(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const lesson = await VideoLesson.findOne({ where: { id: Number(req.params.lessonId) || 0, isPublished: true } });
+  if (!lesson) return res.status(404).json({ error: 'Không tìm thấy bài' });
+  const course = await VideoCourse.findByPk(lesson.VideoCourseId);
+  if (!course || !course.isPublished) return res.status(404).json({ error: 'Không tìm thấy khoá' });
+  if (lesson.order > course.freeLessons) {
+    const user = res.locals.currentUser;
+    if (!user) return res.status(401).json({ error: 'Cần đăng nhập', dangNhap: `/auth/login?next=/hoc-video/${course.slug}?bai=${lesson.order}` });
+    if (!(await daMoKhoa(user, course))) return res.status(402).json({ error: 'Cần mời thầy ly cà phê để xem tiếp', moKhoa: `/hoc-video/${course.slug}` });
+  }
+  res.json({ id: lesson.youtubeId });
+}));
+
+router.get('/:slug', an(async (req, res, next) => {
+  const course = await VideoCourse.findOne({ where: { slug: req.params.slug, isPublished: true } });
+  if (!course) return next();
+  const lessons = await VideoLesson.findAll({
+    where: { VideoCourseId: course.id, isPublished: true },
+    attributes: ['id', 'order', 'title'], // KHÔNG lấy youtubeId ra view
+    order: [['order', 'ASC']],
+  });
+  const user = res.locals.currentUser;
+  const mo = await daMoKhoa(user, course);
+  const wanted = parseInt(req.query.bai, 10);
+  const current = lessons.find((l) => l.order === wanted) || lessons[0] || null;
+  res.render('hoc-video/course', {
+    title: `${course.title} — Khoá học video`,
+    description: course.subtitle || course.description || course.title,
+    course,
+    lessons,
+    current,
+    mo,
+    soDu: user ? wallet.soDu(user) : 0,
+    sanSang: wallet.sanSangNhanTien(),
+  });
+}));
+
+// "Mời thầy ly cà phê" bằng QR chuyển khoản (dùng lại trang /vi/nap/:code + SePay tự đối soát).
+router.post('/:slug/mo-khoa', moKhoaLimiter, requireAuth, an(async (req, res, next) => {
+  const course = await VideoCourse.findOne({ where: { slug: req.params.slug, isPublished: true } });
+  if (!course) return next();
+  if (await daMoKhoa(req.user, course)) return res.redirect(`/hoc-video/${course.slug}`);
+  if (!wallet.sanSangNhanTien()) {
+    req.flash('error', 'Chưa cấu hình tài khoản nhận tiền.');
+    return res.redirect(`/hoc-video/${course.slug}`);
+  }
+  const tx = await wallet.taoDonMoKhoaVideo(req.user.id, course);
+  res.redirect(`/vi/nap/${tx.code}`);
+}));
+
+router.post('/:slug/mo-khoa/vi', moKhoaLimiter, requireAuth, an(async (req, res, next) => {
+  const course = await VideoCourse.findOne({ where: { slug: req.params.slug, isPublished: true } });
+  if (!course) return next();
+  try {
+    await wallet.moKhoaVideoBangVi(req.user, course);
+    req.flash('success', 'Cảm ơn bạn đã mời thầy ly cà phê! Đã mở khoá toàn bộ khoá học.');
+  } catch (err) {
+    req.flash('error', err.message);
+  }
+  res.redirect(`/hoc-video/${course.slug}`);
+}));
+
+module.exports = router;

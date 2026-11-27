@@ -1,0 +1,19 @@
+<a href="/hoc-video/<%= c.slug %>" class="group block card overflow-hidden hover:shadow-lg transition-shadow">
+  <div class="aspect-video relative overflow-hidden bg-gradient-to-br from-orange-500 via-rose-500 to-purple-600">
+    <% if (c.coverUrl) { %>
+      <img src="<%= c.coverUrl %>" alt="<%= c.title %>" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
+    <% } else { %>
+      <span class="absolute inset-0 flex items-center justify-center text-6xl"><%= c.emoji %></span>
+    <% } %>
+    <span class="absolute top-2 left-2 rounded-full bg-white text-emerald-700 text-[11px] font-extrabold px-2.5 py-1 shadow"><%= c.freeLessons %> bài đầu miễn phí</span>
+    <span class="absolute bottom-2 right-2 rounded-full bg-black/70 text-white text-[11px] font-semibold px-2.5 py-1"><%= (c.lessons || []).length %> bài</span>
+    <span class="absolute inset-0 flex items-center justify-center">
+      <span class="h-14 w-14 rounded-full bg-white/95 text-rose-600 flex items-center justify-center text-2xl shadow-lg group-hover:scale-110 transition-transform">▶</span>
+    </span>
+  </div>
+  <div class="p-4">
+    <h3 class="font-bold text-ink leading-snug line-clamp-2 group-hover:text-primary-700"><%= c.emoji %> <%= c.title %></h3>
+    <% if (c.subtitle) { %><p class="text-xs text-muted mt-1 line-clamp-2"><%= c.subtitle %></p><% } %>
+    <p class="text-xs mt-2 text-amber-700 font-semibold">☕ Xem tiếp từ bài <%= c.freeLessons + 1 %>: mời thầy ly cà phê <%= Number(c.unlockPrice).toLocaleString('vi-VN') %>đ</p>
+  </div>
+</a>

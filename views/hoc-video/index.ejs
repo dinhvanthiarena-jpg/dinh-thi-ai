@@ -1,0 +1,17 @@
+<section class="bg-gradient-to-br from-primary-50 to-white border-b border-primary-100">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
+    <h1 class="text-3xl sm:text-4xl font-extrabold text-ink">🎬 Khoá học video</h1>
+    <p class="mt-2 text-muted">Xem ngay trên web, không cần tải. <strong class="text-ink">10 bài đầu miễn phí</strong> — muốn xem tiếp, mời thầy ly cà phê <strong class="text-ink">59.000đ</strong> là mở khoá cả khoá.</p>
+  </div>
+</section>
+<section class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10">
+  <% if (!courses.length) { %>
+    <div class="card p-12 text-center text-muted">Các khoá video đang được cập nhật, bạn quay lại sau nhé.</div>
+  <% } else { %>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <% courses.forEach(function(c) { %>
+        <%- include('card', { c }) %>
+      <% }); %>
+    </div>
+  <% } %>
+</section>

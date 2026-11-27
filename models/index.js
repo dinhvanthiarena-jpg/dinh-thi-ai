@@ -31,6 +31,13 @@ const Setting = require('./Setting');
 const AffiliateLink = require('./AffiliateLink');
 const AuditLog = require('./AuditLog');
 const MuseRegistration = require('./MuseRegistration');
+const VideoCourse = require('./VideoCourse');
+const VideoLesson = require('./VideoLesson');
+const VideoUnlock = require('./VideoUnlock');
+
+VideoCourse.hasMany(VideoLesson, { foreignKey: 'VideoCourseId', as: 'lessons', onDelete: 'CASCADE' });
+VideoLesson.belongsTo(VideoCourse, { foreignKey: 'VideoCourseId', as: 'course' });
+VideoCourse.hasMany(VideoUnlock, { foreignKey: 'VideoCourseId', onDelete: 'CASCADE' });
 
 Course.hasMany(Lesson, { foreignKey: 'CourseId', onDelete: 'CASCADE' });
 Lesson.belongsTo(Course, { foreignKey: 'CourseId', as: 'course' });
@@ -123,4 +130,7 @@ module.exports = {
   AffiliateLink,
   AuditLog,
   MuseRegistration,
+  VideoCourse,
+  VideoLesson,
+  VideoUnlock,
 };
