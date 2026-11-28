@@ -240,6 +240,7 @@ app.use('/admin/key-sa-film-ai', require('./routes/adminSafilmKeys'));
 app.use('/admin/key-muse', require('./routes/adminMuseKeys'));
 app.use('/admin/hoc-video', require('./routes/adminHocVideo'));
 app.use('/hoc-video', require('./routes/hocVideo'));
+app.use('/api/hoc-video', require('./routes/hocVideoApi'));
 app.use('/admin/dang-ky-muse', require('./routes/adminMuseRegs'));
 app.use('/dang-ky-tool-muse', require('./routes/museRegister'));
 app.use('/admin/hop-dong-sa-botai', require('./routes/adminContracts'));
