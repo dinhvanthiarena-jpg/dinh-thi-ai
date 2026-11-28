@@ -40,6 +40,7 @@
           </div>
         </div>
         <p id="phatLoi" class="hidden mt-3 text-sm text-red-600"></p>
+        <a id="ytLink" href="#" target="_blank" rel="noopener" class="hidden mt-3 inline-flex items-center gap-2 rounded-full bg-red-600 text-white text-sm font-bold px-4 py-2">▶ Xem trên YouTube (nếu khung phát bị lỗi)</a>
         <h2 class="mt-4 text-lg font-bold text-ink">Bài <%= current.order %>. <%= current.title %></h2>
       <% } %>
 
@@ -86,6 +87,10 @@
         f.src = 'https://www.youtube-nocookie.com/embed/' + x.j.id + '?autoplay=1&rel=0&modestbranding=1&playsinline=1';
         f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
         f.allowFullscreen = true;
+        // YouTube bắt buộc có Referer (thiếu là "Lỗi 153"); helmet mặc định gửi no-referrer nên ép riêng cho khung này.
+        f.referrerPolicy = 'strict-origin-when-cross-origin';
+        var yl = document.getElementById('ytLink');
+        if (yl) { yl.href = 'https://youtu.be/' + x.j.id; yl.classList.remove('hidden'); }
         f.className = 'absolute inset-0 w-full h-full';
         f.title = 'Video bài học';
         box.innerHTML = '';
