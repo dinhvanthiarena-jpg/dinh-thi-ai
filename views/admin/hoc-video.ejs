@@ -1,7 +1,7 @@
 <div class="space-y-6 max-w-4xl">
   <div class="card p-6">
     <h2 class="font-semibold text-ink mb-1">🎬 Khoá học video (hiện ở trang chủ, mục Kinh doanh &amp; Chuyển đổi số)</h2>
-    <p class="text-sm text-muted">Mỗi khoá có N bài đầu miễn phí (mặc định 10), từ bài kế tiếp khách phải mời thầy ly cà phê (mặc định 59.000đ) mới xem tiếp. Link YouTube chỉ lưu mã video, không hiện trong trang.</p>
+    <p class="text-sm text-muted">Mỗi khoá có N bài đầu miễn phí (mặc định 5), từ bài kế tiếp khách phải chuyển khoản (mặc định 59.000đ, thầy bấm xác nhận trên Telegram) mới xem tiếp. Link YouTube chỉ lưu mã video, không hiện trong trang.</p>
     <% if (msg) { %><div class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800 break-all"><%= msg %></div><% } %>
   </div>
 
@@ -14,7 +14,7 @@
       <textarea name="description" rows="3" class="input md:col-span-2" placeholder="Giới thiệu khoá (tuỳ chọn)"></textarea>
       <input name="coverUrl" class="input" placeholder="Ảnh bìa (VD: /images/affiliate/slide-0-cover.png)" />
       <input name="emoji" class="input" placeholder="Biểu tượng (VD: 🛒)" />
-      <input name="freeLessons" type="number" min="0" value="10" class="input" title="Số bài miễn phí" />
+      <input name="freeLessons" type="number" min="0" value="5" class="input" title="Số bài miễn phí" />
       <input name="unlockPrice" type="number" min="0" value="59000" class="input" title="Giá mở khoá (đ)" />
       <input name="sortOrder" type="number" value="0" class="input" title="Thứ tự hiện" />
       <button class="btn-primary" type="submit">Lưu khoá</button>

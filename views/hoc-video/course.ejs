@@ -14,13 +14,13 @@
           <div class="max-w-md">
             <div class="text-5xl">🔒</div>
             <h2 class="text-xl font-extrabold mt-3">Bài <%= current.order %> đang khoá</h2>
-            <p class="text-sm text-slate-300 mt-2"><%= course.freeLessons %> bài đầu bạn đã được xem miễn phí. Muốn xem tiếp toàn bộ khoá, mời thầy một ly cà phê <strong class="text-amber-300"><%= gia %>đ</strong> — chỉ một lần, xem trọn khoá.</p>
+            <p class="text-sm text-slate-300 mt-2"><%= course.freeLessons %> bài đầu bạn đã được xem miễn phí. Muốn xem tiếp toàn bộ khoá, chuyển khoản <strong class="text-amber-300"><%= gia %>đ</strong> — chỉ một lần, thầy xác nhận là mở ngay cả khoá.</p>
             <% if (!currentUser) { %>
-              <a href="/auth/login?next=/hoc-video/<%= course.slug %>?bai=<%= current.order %>" class="inline-block mt-4 rounded-full bg-amber-400 text-slate-900 font-extrabold px-6 py-3">Đăng nhập để mời thầy ly cà phê ☕</a>
+              <a href="/auth/login?next=/hoc-video/<%= course.slug %>?bai=<%= current.order %>" class="inline-block mt-4 rounded-full bg-amber-400 text-slate-900 font-extrabold px-6 py-3">Đăng nhập để chuyển khoản xem tiếp</a>
             <% } else { %>
               <% if (sanSang) { %>
                 <form action="/hoc-video/<%= course.slug %>/mo-khoa" method="POST" class="mt-4">
-                  <button type="submit" class="rounded-full bg-amber-400 text-slate-900 font-extrabold px-6 py-3">☕ Mời thầy ly cà phê <%= gia %>đ (quét QR)</button>
+                  <button type="submit" class="rounded-full bg-amber-400 text-slate-900 font-extrabold px-6 py-3">🔓 Chuyển khoản <%= gia %>đ (quét QR)</button>
                 </form>
               <% } %>
               <% if (soDu >= course.unlockPrice) { %>
@@ -52,7 +52,7 @@
     <aside class="card p-4">
       <div class="flex items-center justify-between mb-2">
         <h3 class="font-bold text-ink text-sm">Danh sách bài (<%= lessons.length %>)</h3>
-        <% if (!mo) { %><span class="text-[11px] text-amber-700 font-semibold">☕ <%= gia %>đ mở khoá từ bài <%= course.freeLessons + 1 %></span><% } else { %><span class="text-[11px] text-emerald-700 font-semibold">✓ Đã mở khoá cả khoá</span><% } %>
+        <% if (!mo) { %><span class="text-[11px] text-amber-700 font-semibold">🔓 <%= gia %>đ mở khoá từ bài <%= course.freeLessons + 1 %></span><% } else { %><span class="text-[11px] text-emerald-700 font-semibold">✓ Đã mở khoá cả khoá</span><% } %>
       </div>
       <ol class="max-h-[32rem] overflow-y-auto divide-y divide-slate-100">
         <% lessons.forEach(function(l) { %>

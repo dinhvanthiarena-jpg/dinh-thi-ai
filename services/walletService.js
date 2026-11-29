@@ -203,7 +203,9 @@ async function ghiNhanNapVi(tx, { bankRef = '', bankAmount = null, raw = '', boi
     );
 
     baoThay(
-      laGoiTaoWeb
+      laCaPhe
+        ? `✅ Đã mở khoá khoá video cho ${user.name} (${user.email || user.phone || ''}) — ${txKhoa.amount.toLocaleString('vi-VN')}đ, mã ${txKhoa.code}`
+        : laGoiTaoWeb
         ? `Đã cộng ${txKhoa.relatedId} lượt tạo web cho ${user.name} (${user.email || user.phone || ''})\n` +
           `Giao dịch ${txKhoa.code} — ${txKhoa.amount.toLocaleString('vi-VN')}đ` +
           (boi === 'sepay' ? '' : ` — duyệt bởi ${boi || 'tay'}`)

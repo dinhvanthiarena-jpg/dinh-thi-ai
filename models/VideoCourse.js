@@ -16,7 +16,7 @@ const VideoCourse = sequelize.define(
     description: { type: DataTypes.TEXT },
     coverUrl: { type: DataTypes.STRING, defaultValue: '' },
     emoji: { type: DataTypes.STRING, defaultValue: '🎬' },
-    freeLessons: { type: DataTypes.INTEGER, defaultValue: 10 },
+    freeLessons: { type: DataTypes.INTEGER, defaultValue: 5 },
     unlockPrice: { type: DataTypes.INTEGER, defaultValue: 59000 },
     sortOrder: { type: DataTypes.INTEGER, defaultValue: 0 },
     isPublished: { type: DataTypes.BOOLEAN, defaultValue: true },

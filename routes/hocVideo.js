@@ -5,7 +5,8 @@
 const express = require('express');
 const { Op } = require('sequelize');
 const rateLimit = require('express-rate-limit');
-const { VideoCourse, VideoLesson, VideoUnlock } = require('../models');
+const { VideoCourse, VideoLesson, VideoUnlock, WalletTransaction } = require('../models');
+const hocVideoPay = require('../services/hocVideoPayService');
 const wallet = require('../services/walletService');
 const { requireAuth } = require('../middleware/auth');
 
@@ -30,7 +31,7 @@ router.get('/', an(async (req, res) => {
   });
   res.render('hoc-video/index', {
     title: 'Khoá học video — Đinh Thi Ai',
-    description: 'Học qua video ngay trên web: 10 bài đầu xem miễn phí, muốn xem tiếp chỉ cần mời thầy ly cà phê 59.000đ.',
+    description: 'Học qua video ngay trên web: 5 bài đầu xem miễn phí, muốn xem tiếp chuyển khoản 59.000đ.',
     courses,
   });
 }));
@@ -62,7 +63,7 @@ router.get('/api/phat/:lessonId', phatLimiter, an(async (req, res) => {
   if (thuTu > course.freeLessons) {
     const user = res.locals.currentUser;
     if (!user) return res.status(401).json({ error: 'Cần đăng nhập', dangNhap: `/auth/login?next=/hoc-video/${course.slug}?bai=${lesson.order}` });
-    if (!(await daMoKhoa(user, course))) return res.status(402).json({ error: 'Cần mời thầy ly cà phê để xem tiếp', moKhoa: `/hoc-video/${course.slug}` });
+    if (!(await daMoKhoa(user, course))) return res.status(402).json({ error: 'Cần chuyển khoản để xem tiếp', moKhoa: `/hoc-video/${course.slug}` });
   }
   res.json({ id: lesson.youtubeId });
 }));
@@ -102,7 +103,39 @@ router.post('/:slug/mo-khoa', moKhoaLimiter, requireAuth, an(async (req, res, ne
     return res.redirect(`/hoc-video/${course.slug}`);
   }
   const tx = await wallet.taoDonMoKhoaVideo(req.user.id, course);
-  res.redirect(`/vi/nap/${tx.code}`);
+  res.redirect(`/hoc-video/don/${tx.code}`);
+}));
+
+// Trang đơn: QR + nút "Tôi đã chuyển khoản" (báo Telegram cho thầy) + tự mở khi thầy xác nhận.
+async function layDon(req) {
+  const tx = await WalletTransaction.findOne({ where: { code: String(req.params.code || ''), UserId: req.user.id, relatedType: 'VideoUnlock' } });
+  return tx;
+}
+router.get('/don/:code', requireAuth, an(async (req, res, next) => {
+  const tx = await layDon(req);
+  if (!tx) return next();
+  const course = await VideoCourse.findByPk(tx.relatedId);
+  res.render('hoc-video/don', {
+    title: 'Chuyển khoản mở khoá học',
+    tx, course,
+    qr: wallet.anhQR(tx),
+    ck: wallet.thongTinChuyenKhoan(tx),
+    daBao: tx.rawPayload === hocVideoPay.DA_BAO,
+    daTra: tx.status === 'paid',
+  });
+}));
+router.get('/don/:code/trang-thai', requireAuth, an(async (req, res) => {
+  const tx = await layDon(req);
+  res.set('Cache-Control', 'no-store');
+  if (!tx) return res.status(404).json({});
+  res.json({ status: tx.status });
+}));
+router.post('/don/:code/da-chuyen', moKhoaLimiter, requireAuth, an(async (req, res) => {
+  const tx = await layDon(req);
+  if (!tx) return res.status(404).json({ loi: 'Không tìm thấy đơn.' });
+  const course = await VideoCourse.findByPk(tx.relatedId);
+  const kq = await hocVideoPay.baoDaChuyen(tx, req.user, course);
+  res.json(kq.loi ? { loi: kq.loi } : { ok: true });
 }));
 
 router.post('/:slug/mo-khoa/vi', moKhoaLimiter, requireAuth, an(async (req, res, next) => {
@@ -110,7 +143,7 @@ router.post('/:slug/mo-khoa/vi', moKhoaLimiter, requireAuth, an(async (req, res,
   if (!course) return next();
   try {
     await wallet.moKhoaVideoBangVi(req.user, course);
-    req.flash('success', 'Cảm ơn bạn đã mời thầy ly cà phê! Đã mở khoá toàn bộ khoá học.');
+    req.flash('success', 'Cảm ơn bạn! Đã mở khoá toàn bộ khoá học.');
   } catch (err) {
     req.flash('error', err.message);
   }

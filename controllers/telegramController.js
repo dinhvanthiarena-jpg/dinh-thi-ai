@@ -19,6 +19,24 @@ exports.receive = async (req, res) => {
     try {
       const adminChat = await require('../services/museRegistrationService').layAdminChat();
       const fromChat = String(cb.message && cb.message.chat && cb.message.chat.id);
+      // Khoá học video: thầy bấm "Đã nhận tiền" / "Chưa thấy tiền" cho đơn chuyển khoản mở khoá.
+      const vd = /^vd_(paid|no):(\d+)$/.exec(cb.data || '');
+      if (vd && adminChat && fromChat === adminChat) {
+        const pay = require('../services/hocVideoPayService');
+        let msg;
+        if (vd[1] === 'paid') {
+          const r = await pay.xacNhanDaNhan(vd[2]);
+          if (r.loi) msg = r.loi;
+          else if (r.daXuLyTruoc) msg = `Đơn này đã mở khoá từ trước (${r.user ? r.user.name : ''}).`;
+          else msg = `✅ Đã mở khoá "${r.course ? r.course.title : ''}" cho ${r.user ? r.user.name : 'khách'}.`;
+        } else {
+          const r = await pay.chuaThayTien(vd[2]);
+          msg = r.loi ? r.loi : r.daXuLyTruoc ? 'Đơn này đã mở khoá rồi.' : 'Đã ghi nhận chưa thấy tiền — khách có thể báo lại khi đã chuyển.';
+        }
+        await telegramService.answerCallbackQuery(cb.id, 'Xong');
+        await telegramService.sendMessage(adminChat, msg);
+        return;
+      }
       const m = /^muse_paid:(\d+)$/.exec(cb.data || '');
       if (!adminChat || fromChat !== adminChat || !m) {
         await telegramService.answerCallbackQuery(cb.id, 'Không hợp lệ');

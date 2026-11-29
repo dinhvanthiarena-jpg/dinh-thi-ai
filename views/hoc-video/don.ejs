@@ -1,0 +1,62 @@
+<section class="mx-auto max-w-xl px-4 sm:px-6 lg:px-8 py-12" data-code="<%= tx.code %>" data-slug="<%= course ? course.slug : '' %>">
+  <a href="/hoc-video/<%= course ? course.slug : '' %>" class="text-sm text-primary-600 hover:underline">&larr; Về khoá học</a>
+  <h1 class="text-2xl sm:text-3xl font-extrabold text-ink mt-3">Chuyển khoản để xem tiếp khoá học</h1>
+  <p class="text-muted mt-2"><%= course ? course.title : '' %> · <span class="font-bold text-ink"><%= tx.amount.toLocaleString('vi-VN') %>đ</span> — chỉ một lần, xem trọn khoá.</p>
+
+  <div id="choTien" class="<%= daTra ? 'hidden' : '' %>">
+    <div class="card p-6 mt-6 text-center">
+      <% if (qr) { %><img src="<%= qr %>" alt="Mã QR chuyển khoản" class="w-64 h-64 mx-auto rounded-xl" /><% } %>
+      <p class="text-sm text-muted mt-4">Mở app ngân hàng, quét mã QR. Số tiền và nội dung đã điền sẵn.</p>
+    </div>
+
+    <div class="card p-6 mt-5">
+      <h2 class="font-bold text-ink text-sm">Hoặc chuyển tay</h2>
+      <dl class="mt-3 text-sm divide-y divide-slate-100">
+        <div class="flex justify-between py-2"><dt class="text-muted">Ngân hàng</dt><dd class="font-semibold text-ink"><%= ck.nganHang %></dd></div>
+        <div class="flex justify-between py-2"><dt class="text-muted">Số tài khoản</dt><dd class="font-semibold text-ink"><%= ck.soTaiKhoan %></dd></div>
+        <div class="flex justify-between py-2"><dt class="text-muted">Chủ tài khoản</dt><dd class="font-semibold text-ink"><%= ck.chuTaiKhoan %></dd></div>
+        <div class="flex justify-between py-2"><dt class="text-muted">Số tiền</dt><dd class="font-semibold text-ink"><%= ck.soTien.toLocaleString('vi-VN') %>đ</dd></div>
+        <div class="flex justify-between py-2"><dt class="text-muted">Nội dung</dt><dd class="font-mono font-bold text-purple-700"><%= ck.noiDung %></dd></div>
+      </dl>
+      <p class="text-xs text-amber-700 bg-amber-50 rounded-lg px-3 py-2 mt-4">Giữ đúng nội dung <strong><%= ck.noiDung %></strong> để thầy biết tiền của bạn.</p>
+    </div>
+
+    <div class="card p-6 mt-5 text-center">
+      <p id="trangThaiBao" class="text-sm text-muted <%= daBao ? '' : 'hidden' %>">✅ Đã báo thầy. Khi thầy xác nhận đã nhận tiền, trang này tự mở bài học cho bạn (thường vài phút).</p>
+      <button id="nutDaChuyen" type="button" class="btn-primary <%= daBao ? 'hidden' : '' %>">Tôi đã chuyển khoản</button>
+      <p id="loiBao" class="hidden mt-3 text-sm text-red-600"></p>
+    </div>
+  </div>
+
+  <div id="daMo" class="<%= daTra ? '' : 'hidden' %> card p-8 mt-6 text-center">
+    <div class="text-5xl">🎉</div>
+    <p class="font-extrabold text-ink mt-3">Thầy đã nhận tiền — khoá học đã mở!</p>
+    <a href="/hoc-video/<%= course ? course.slug : '' %>" class="btn-primary inline-block mt-4">Vào học ngay</a>
+  </div>
+</section>
+
+<script>
+(function () {
+  var box = document.querySelector('[data-code]');
+  var code = box.getAttribute('data-code'), slug = box.getAttribute('data-slug');
+  var nut = document.getElementById('nutDaChuyen'), tt = document.getElementById('trangThaiBao'), loi = document.getElementById('loiBao');
+  if (nut) nut.addEventListener('click', function () {
+    nut.disabled = true; nut.textContent = 'Đang báo thầy…';
+    fetch('/hoc-video/don/' + code + '/da-chuyen', { method: 'POST', credentials: 'same-origin', headers: { 'x-csrf-token': (document.querySelector('meta[name=csrf-token]') || {}).content || '' } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j.loi) { loi.textContent = j.loi; loi.classList.remove('hidden'); nut.disabled = false; nut.textContent = 'Tôi đã chuyển khoản'; return; }
+        nut.classList.add('hidden'); tt.classList.remove('hidden');
+      })
+      .catch(function () { loi.textContent = 'Lỗi mạng, bạn thử lại nhé.'; loi.classList.remove('hidden'); nut.disabled = false; nut.textContent = 'Tôi đã chuyển khoản'; });
+  });
+  setInterval(function () {
+    fetch('/hoc-video/don/' + code + '/trang-thai', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j.status === 'paid') {
+        document.getElementById('choTien').classList.add('hidden'); document.getElementById('daMo').classList.remove('hidden');
+        setTimeout(function () { location.href = '/hoc-video/' + slug; }, 2500);
+      }
+    }).catch(function () {});
+  }, 4000);
+})();
+</script>

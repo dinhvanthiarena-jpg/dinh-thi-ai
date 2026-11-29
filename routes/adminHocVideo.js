@@ -44,7 +44,7 @@ router.post('/khoa', an(async (req, res) => {
     description: String(req.body.description || '').trim(),
     coverUrl: String(req.body.coverUrl || '').trim().slice(0, 250),
     emoji: String(req.body.emoji || '🎬').trim().slice(0, 8) || '🎬',
-    freeLessons: Math.max(0, parseInt(req.body.freeLessons, 10) || 10),
+    freeLessons: Math.max(0, (Number.isNaN(parseInt(req.body.freeLessons, 10)) ? 5 : parseInt(req.body.freeLessons, 10))),
     unlockPrice: Math.max(0, parseInt(req.body.unlockPrice, 10) || 59000),
     sortOrder: parseInt(req.body.sortOrder, 10) || 0,
   };

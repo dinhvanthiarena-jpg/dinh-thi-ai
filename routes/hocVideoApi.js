@@ -34,9 +34,21 @@ router.post('/bai', async (req, res) => {
         slug: String(c.slug), title: String(c.title).slice(0, 250), subtitle: String(c.subtitle || '').slice(0, 250),
         description: String(c.description || ''), coverUrl: String(c.coverUrl || ''), emoji: String(c.emoji || '🎬').slice(0, 8),
         sortOrder: parseInt(c.sortOrder, 10) || 0,
+        freeLessons: Number.isNaN(parseInt(c.freeLessons, 10)) ? 5 : parseInt(c.freeLessons, 10),
+        unlockPrice: Number.isNaN(parseInt(c.unlockPrice, 10)) ? 59000 : parseInt(c.unlockPrice, 10),
       });
-    } else if (c.coverUrl && String(c.coverUrl) !== course.coverUrl) {
-      await course.update({ coverUrl: String(c.coverUrl).slice(0, 250) }); // doi anh bia khoa da co
+    } else {
+      // Cap nhat khoa da co: chi doi cac truong duoc gui kem.
+      const capNhat = {};
+      if (c.title) capNhat.title = String(c.title).slice(0, 250);
+      if (c.subtitle !== undefined) capNhat.subtitle = String(c.subtitle).slice(0, 250);
+      if (c.description !== undefined) capNhat.description = String(c.description);
+      if (c.coverUrl) capNhat.coverUrl = String(c.coverUrl).slice(0, 250);
+      if (c.emoji) capNhat.emoji = String(c.emoji).slice(0, 8);
+      if (c.freeLessons !== undefined && !Number.isNaN(parseInt(c.freeLessons, 10))) capNhat.freeLessons = Math.max(0, parseInt(c.freeLessons, 10));
+      if (c.unlockPrice !== undefined && !Number.isNaN(parseInt(c.unlockPrice, 10))) capNhat.unlockPrice = Math.max(0, parseInt(c.unlockPrice, 10));
+      if (c.sortOrder !== undefined && !Number.isNaN(parseInt(c.sortOrder, 10))) capNhat.sortOrder = parseInt(c.sortOrder, 10);
+      if (Object.keys(capNhat).length) await course.update(capNhat);
     }
     let ok = 0;
     const loi = [];
