@@ -1,5 +1,5 @@
 <% const gia = Number(course.unlockPrice).toLocaleString('vi-VN'); %>
-<% const khoa = (l) => !mo && l.order > course.freeLessons; %>
+<% const khoa = (l) => !mo && l.dataValues.thuTu > course.freeLessons; %>
 <section class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
   <a href="/hoc-video" class="text-sm text-primary-600 hover:underline">&larr; Tất cả khoá video</a>
   <h1 class="text-2xl sm:text-3xl font-extrabold text-ink mt-2"><%= course.emoji %> <%= course.title %></h1>
@@ -60,7 +60,7 @@
             <a href="/hoc-video/<%= course.slug %>?bai=<%= l.order %>" class="flex gap-2 py-2 px-1 text-sm rounded <%= current && l.id === current.id ? 'bg-primary-50 font-bold text-primary-700' : 'hover:bg-slate-50 text-ink' %>">
               <span class="w-6 shrink-0 text-muted text-right"><%= l.order %>.</span>
               <span class="flex-1 leading-snug"><%= l.title %></span>
-              <span class="shrink-0"><%= khoa(l) ? '🔒' : (l.order <= course.freeLessons ? '🆓' : '▶') %></span>
+              <span class="shrink-0"><%= khoa(l) ? '🔒' : (l.dataValues.thuTu <= course.freeLessons ? '🆓' : '▶') %></span>
             </a>
           </li>
         <% }); %>

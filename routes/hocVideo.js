@@ -3,6 +3,7 @@
 //  - Bài sau đó: phải đăng nhập + "mời thầy ly cà phê" (mặc định 59.000đ/khoá) — thu qua QR/ví có sẵn.
 //  - Mã video YouTube KHÔNG nằm trong HTML trang; chỉ trả về qua /api/phat sau khi kiểm quyền xem.
 const express = require('express');
+const { Op } = require('sequelize');
 const rateLimit = require('express-rate-limit');
 const { VideoCourse, VideoLesson, VideoUnlock } = require('../models');
 const wallet = require('../services/walletService');
@@ -41,7 +42,9 @@ router.get('/api/phat/:lessonId', phatLimiter, an(async (req, res) => {
   if (!lesson) return res.status(404).json({ error: 'Không tìm thấy bài' });
   const course = await VideoCourse.findByPk(lesson.VideoCourseId);
   if (!course || !course.isPublished) return res.status(404).json({ error: 'Không tìm thấy khoá' });
-  if (lesson.order > course.freeLessons) {
+  // "Bài miễn phí" tính theo THỨ TỰ trong số bài đang có (không theo số bài), để khoá có số bài thưa vẫn công bằng.
+  const thuTu = (await VideoLesson.count({ where: { VideoCourseId: course.id, isPublished: true, order: { [Op.lte]: lesson.order } } }));
+  if (thuTu > course.freeLessons) {
     const user = res.locals.currentUser;
     if (!user) return res.status(401).json({ error: 'Cần đăng nhập', dangNhap: `/auth/login?next=/hoc-video/${course.slug}?bai=${lesson.order}` });
     if (!(await daMoKhoa(user, course))) return res.status(402).json({ error: 'Cần mời thầy ly cà phê để xem tiếp', moKhoa: `/hoc-video/${course.slug}` });
@@ -57,6 +60,7 @@ router.get('/:slug', an(async (req, res, next) => {
     attributes: ['id', 'order', 'title'], // KHÔNG lấy youtubeId ra view
     order: [['order', 'ASC']],
   });
+  lessons.forEach((l, i) => { l.dataValues.thuTu = i + 1; }); // thứ tự thực trong khoá (1,2,3…)
   const user = res.locals.currentUser;
   const mo = await daMoKhoa(user, course);
   const wanted = parseInt(req.query.bai, 10);
