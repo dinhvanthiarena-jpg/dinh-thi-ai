@@ -35,6 +35,8 @@ router.post('/bai', async (req, res) => {
         description: String(c.description || ''), coverUrl: String(c.coverUrl || ''), emoji: String(c.emoji || '🎬').slice(0, 8),
         sortOrder: parseInt(c.sortOrder, 10) || 0,
       });
+    } else if (c.coverUrl && String(c.coverUrl) !== course.coverUrl) {
+      await course.update({ coverUrl: String(c.coverUrl).slice(0, 250) }); // doi anh bia khoa da co
     }
     let ok = 0;
     const loi = [];
