@@ -35,6 +35,21 @@ router.get('/', an(async (req, res) => {
   });
 }));
 
+// Bản code đang chạy trên server (để kiểm tra việc tự cập nhật từ GitHub).
+router.get('/api/phien-ban', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const fs = require('fs');
+    const path = require('path');
+    const git = path.join(__dirname, '..', '.git');
+    const head = fs.readFileSync(path.join(git, 'HEAD'), 'utf8').trim();
+    const ref = head.startsWith('ref: ') ? fs.readFileSync(path.join(git, head.slice(5)), 'utf8').trim() : head;
+    res.json({ commit: ref.slice(0, 8) });
+  } catch (e) {
+    res.json({ commit: 'khong-ro' });
+  }
+});
+
 // Khung phát: chỉ trả mã video khi đủ quyền. Không cache.
 router.get('/api/phat/:lessonId', phatLimiter, an(async (req, res) => {
   res.set('Cache-Control', 'no-store');
